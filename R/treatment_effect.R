@@ -15,6 +15,7 @@
 #' - `variance`: the variance of the treatment effect.
 #' - `jacobian`: the Jacobian matrix.
 #' - `contrast_mat`: contrast summary matrix.
+#' - `variance_name`: name of the variance estimator.
 #'
 #' @export
 treatment_effect <- function(
@@ -76,7 +77,8 @@ treatment_effect.prediction_cf <- function(
       equal_val = equal_val,
       variance = contrast_var,
       jacobian = trt_jac_mat,
-      contrast_mat = contrast_mat
+      contrast_mat = contrast_mat,
+      variance_name = object$variance_name
     ),
     class = "treatment_effect"
   )

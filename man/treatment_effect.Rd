@@ -51,6 +51,7 @@ A list of \code{treatment_effect} object with following elements:
 \item \code{variance}: the variance of the treatment effect.
 \item \code{jacobian}: the Jacobian matrix.
 \item \code{contrast_mat}: contrast summary matrix.
+\item \code{variance_name}: name of the variance estimator.
 }
 }
 \description{

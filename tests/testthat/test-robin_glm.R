@@ -100,3 +100,52 @@ test_that("robin_glm rejects models carrying an offset", {
     )
   )
 })
+
+test_that("robin_glm always uses vcovG for marginal_mean even when vcov = vcovHC", {
+  res_g <- robin_glm(
+    y ~ treatment + s1 + covar,
+    data = glm_data,
+    treatment = treatment ~ pb(s1),
+    vcov = "vcovG"
+  )
+  res_lm_hc <- robin_lm(
+    y ~ treatment + s1 + covar,
+    data = glm_data,
+    treatment = treatment ~ pb(s1),
+    vcov = "vcovHC"
+  )
+  for (vc in list("vcovHC", vcovHC)) {
+    res_hc <- robin_glm(
+      y ~ treatment + s1 + covar,
+      data = glm_data,
+      treatment = treatment ~ pb(s1),
+      vcov = vc
+    )
+    expect_identical(res_hc$marginal_mean$variance_name, "vcovG")
+    expect_equal(res_hc$marginal_mean$variance, res_g$marginal_mean$variance)
+    expect_equal(confint(res_hc$marginal_mean), confint(res_g$marginal_mean))
+    expect_identical(res_hc$contrast$variance_name, "vcovHC")
+    expect_equal(res_hc$contrast$variance, res_lm_hc$contrast$variance)
+    expect_false(isTRUE(all.equal(res_hc$contrast$variance, res_g$contrast$variance)))
+  }
+
+  lines_g <- capture.output(print(res_g))
+  vt_g <- grep("^Variance Type:", lines_g, value = TRUE)
+  expect_length(vt_g, 1L)
+  expect_match(vt_g, "vcovG")
+
+  res_glm_hc <- robin_glm(
+    y ~ treatment + s1 + covar,
+    data = glm_data,
+    treatment = treatment ~ pb(s1),
+    vcov = "vcovHC"
+  )
+  lines_hc <- capture.output(print(res_glm_hc))
+  vt_idx <- grep("^Variance Type:", lines_hc)
+  contrast_idx <- grep("^Contrast\\s+:", lines_hc)
+  expect_length(vt_idx, 2L)
+  expect_length(contrast_idx, 1L)
+  expect_true(vt_idx[1] < contrast_idx && vt_idx[2] > contrast_idx)
+  expect_match(lines_hc[vt_idx[1]], "vcovG")
+  expect_match(lines_hc[vt_idx[2]], "vcovHC")
+})

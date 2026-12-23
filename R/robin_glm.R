@@ -8,7 +8,8 @@
 #' @param contrast_jac (`function`) A function to calculate the Jacobian of the contrast function. Ignored if using
 #' default contrasts.
 #' @param vcov (`function`) A function to calculate the variance-covariance matrix of the treatment effect,
-#' including `vcovHC` and `vcovG`.
+#' including `vcovHC` and `vcovG`. Note that the variance of the marginal mean is always calculated by
+#' `vcovG` even when `vcovHC` is specified.
 #' @param family (`family`) A family object of the glm model.
 #' @param vcov_args (`list`) Additional arguments passed to `vcov`.
 #' @param pair Pairwise treatment comparison.
@@ -59,7 +60,15 @@ robin_glm <- function(
   } else {
     fit <- glm(formula, family = family, data = data, ...)
   }
-  pc <- eval(bquote(predict_counterfactual(fit, treatment, data, vcov = .(substitute(vcov)), vcov_args = vcov_args)))
+  preds <- h_prepare_predictions(
+    fit = fit,
+    treatment = treatment,
+    data = data,
+    vcov_expr = substitute(vcov),
+    vcov_args = vcov_args,
+    use_vcovhc = use_vcovhc
+  )
+  pc <- preds$marginal_mean
   if (missing(pair)) {
     pair <- pairwise(names(pc$estimate))
   }
@@ -73,7 +82,7 @@ robin_glm <- function(
         )
       )
     }
-    trt_eff <- get(contrast)(pc, pair = pair, contrast_name = contrast)
+    trt_eff <- get(contrast)(preds$contrast, pair = pair, contrast_name = contrast)
   } else {
     assert_function(contrast, args = c("x", "y"))
     assert_function(contrast_jac, null.ok = TRUE, args = c("x", "y"))
@@ -83,7 +92,7 @@ robin_glm <- function(
     contrast_name_full <- deparse(substitute(contrast))
     contrast_name <- paste(contrast_name_full[1], if (length(contrast_name_full) > 1) "...")
     trt_eff <- treatment_effect(
-      pc,
+      preds$contrast,
       eff_measure = contrast, eff_jacobian = contrast_jac, pair = pair, contrast_name = contrast_name
     )
   }
@@ -100,5 +109,8 @@ robin_glm <- function(
 print.robin_output <- function(x, ...) {
   print(x$marginal_mean)
   cat(sprintf("\nContrast     :  %s\n", x$contrast$contrast))
+  if (!is.null(x$contrast$variance_name) && !identical(x$contrast$variance_name, x$marginal_mean$variance_name)) {
+    cat("Variance Type: ", x$contrast$variance_name, "\n")
+  }
   print(x$contrast)
 }

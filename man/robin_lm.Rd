@@ -23,7 +23,8 @@ robin_lm(
 or a string name of treatment assignment.}
 
 \item{vcov}{(\code{function}) A function to calculate the variance-covariance matrix of the treatment effect,
-including \code{vcovHC} and \code{vcovG}. The default is 'vcovG'.}
+including \code{vcovHC} and \code{vcovG}. The default is 'vcovG'. Note that the variance of the marginal mean is
+always calculated by \code{vcovG} even when \code{vcovHC} is specified.}
 
 \item{vcov_args}{(\code{list}) Additional arguments passed to \code{vcov}.}
 
